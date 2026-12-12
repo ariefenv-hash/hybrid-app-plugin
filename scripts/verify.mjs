@@ -116,7 +116,9 @@ function walk(d) {
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 }
-const files = walk(ROOT).filter((p) => !p.includes('/node_modules/') && !p.includes('/dist/'));
+const files = walk(ROOT).filter(
+  (p) => !p.includes('/node_modules/') && !p.includes('/dist/') && !p.includes('/.git/'),
+);
 console.log(`\n  文件 ${files.length} · 通过 ${ok.length} · 失败 ${bad.length}`);
 if (bad.length) {
   for (const b of bad) console.log('  FAIL ' + b);
