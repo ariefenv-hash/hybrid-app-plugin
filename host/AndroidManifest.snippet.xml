@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merge into android/app/src/main/AndroidManifest.xml.
+     Without this attribute WindowOnBackInvokedDispatcher.Checker refuses
+     OnBackAnimationCallback registration (A17 r1 L770) and the platform
+     falls back to a one-shot KEYCODE_BACK with no progress. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:enableOnBackInvokedCallback="true">
+        <!-- your activity -->
+    </application>
+</manifest>

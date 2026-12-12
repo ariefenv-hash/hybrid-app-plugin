@@ -1,0 +1,42 @@
+{
+  "name": "capacitor-predictive-back",
+  "version": "0.1.0",
+  "description": "Bridge Android predictive back progress (OnBackAnimationCallback / BackEvent) into a Capacitor WebView so the Web layer owns the return animation.",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "android",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "verify": "tsc --noEmit"
+  },
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "predictive-back",
+    "on-back-invoked",
+    "back-animation",
+    "android",
+    "aosp"
+  ],
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=5.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/core": "^8.6.2",
+    "typescript": "^5.6.3"
+  },
+  "author": "ariefenv-hash",
+  "license": "MIT"
+}

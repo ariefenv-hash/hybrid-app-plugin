@@ -1,0 +1,15 @@
+{
+  "name": "capacitor-back-passthrough",
+  "version": "0.1.0",
+  "description": "Back-key passthrough for hybrid Capacitor apps: let the Web layer consume Android back before the native WebView/finish fallback.",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "android", "src", "README.md"],
+  "scripts": { "build": "tsc", "verify": "tsc --noEmit" },
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": ">=5.0.0" },
+  "author": "ariefenv-hash",
+  "license": "MIT"
+}
