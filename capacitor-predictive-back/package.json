@@ -1,7 +1,7 @@
 {
   "name": "capacitor-predictive-back",
-  "version": "0.1.0",
-  "description": "Bridge Android predictive back progress (OnBackAnimationCallback / BackEvent) into a Capacitor WebView so the Web layer owns the return animation.",
+  "version": "0.2.0",
+  "description": "Bridge Android predictive back progress (OnBackAnimationCallback / BackEvent) into a Capacitor WebView; includes A16 system-callback observer and handoff to system animations.",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -17,13 +17,16 @@
     "verify": "tsc --noEmit"
   },
   "keywords": [
+    "android",
+    "aosp",
+    "back-animation",
     "capacitor",
     "capacitor-plugin",
-    "predictive-back",
+    "finish-and-remove-task",
+    "move-task-to-back",
     "on-back-invoked",
-    "back-animation",
-    "android",
-    "aosp"
+    "predictive-back",
+    "system-navigation-observer"
   ],
   "capacitor": {
     "android": {

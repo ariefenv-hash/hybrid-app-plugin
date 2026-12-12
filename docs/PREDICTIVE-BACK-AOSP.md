@@ -131,3 +131,74 @@ postCommitFlingScale: STIFFNESS_LOW / DAMPING_RATIO_LOW_BOUNCY (L130-131)
 官方 r1 与 `GrapheneOS @ 17` 的 10 份重叠文件**逐位完全相同**（含 `BackEvent.java 3f2c6efe`）；AndroidX `androidx-main` 已迁 `androidx.navigationevent`，**没有** `OnBackAnimationCallback`，故插件直接用 framework API，不依赖 androidx 版本。
 
 取源通道与限流处理见 [`SOURCES.md`](./SOURCES.md)。
+
+---
+
+## 10. A16 三条系统回调（第二块功能依据）
+
+Android 16 文档：*「通过注册 PRIORITY_SYSTEM_NAVIGATION_OBSERVER 的 onBackInvokedCallback，应用可以在系统处理返回导航时接收常规 onBackInvoked 调用，而不会影响正常的返回导航流程」*；并新增 `finishAndRemoveTaskCallback()` 与 `moveTaskToBackCallback()`，*「系统可以在调用返回手势时触发特定行为并播放相应的提前动画」* [citation:56]。
+
+### 10.1 只读观察者
+
+`OnBackInvokedDispatcher.java L91`：`int PRIORITY_SYSTEM_NAVIGATION_OBSERVER = -2`。L76-88 的说明写明「在没有 PRIORITY_DEFAULT 或更高优先级的回调消费时被调用」，且 A16 一次只能注册一个、API 37+ 可注册多个。
+
+`WindowOnBackInvokedDispatcher.java L429-438`：
+```java
+final boolean isSystemOverride = callback instanceof SystemOverrideOnBackInvokedCallback;
+final boolean isSystemCallback = isSystemOverride
+        || (callbackPriority != null && callbackPriority == PRIORITY_SYSTEM);
+forEachObserverCallback((observerCallback) -> {
+    if (isSystemCallback || observerCallback instanceof ObserverOnBackAnimationCallback) {
+        // Call observer callback whenever there is a system back navigation happening.
+        observerCallback.onBackInvoked();
+    }
+});
+```
+
+→ 普通 observer 在**系统导航**时会收到 `onBackInvoked()`，正好补上「应用不消费、系统接管」那一侧的可见性；但如 §4 所述，**永远没有 `onBackProgressed`**。
+
+### 10.2 两个系统 override 回调的真实签名
+
+`SystemOnBackInvokedCallbacks.java`（A17 r1 官方原文，6,782 B）：
+
+```java
+public static OnBackInvokedCallback moveTaskToBackCallback(@NonNull Activity activity)   // L63
+public static OnBackInvokedCallback finishAndRemoveTaskCallback(@NonNull Activity activity) // L77
+```
+
+类注释：*「Utility class providing OnBackInvokedCallbacks to override the default behavior when system back is invoked … By registering these callbacks with the OnBackInvokedDispatcher, the system can trigger specific behaviors and play corresponding ahead-of-time animations」*。示例代码注册在 `PRIORITY_DEFAULT`：
+
+```java
+dispatcher.registerOnBackInvokedCallback(
+        OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        SystemOnBackInvokedCallbacks.moveTaskToBackCallback(activity));
+```
+
+返回的实例实现 `@hide` 的 `SystemOverrideOnBackInvokedCallback`，`overrideBehavior()` 分别返回 `OVERRIDE_MOVE_TASK_TO_BACK` / `OVERRIDE_FINISH_AND_REMOVE_TASK`（`MoveTaskToBackCallbackFactory` L124-142、`FinishAndRemoveTaskCallbackFactory` L145-160）。
+
+### 10.3 系统怎么选动画
+
+`WindowOnBackInvokedDispatcher.java L469-470`：
+```java
+if (callback instanceof SystemOverrideOnBackInvokedCallback) {
+    overrideAnimation = ((SystemOverrideOnBackInvokedCallback) callback)
+            .overrideBehavior();
+}
+```
+`overrideAnimation` 进 `OnBackInvokedCallbackInfo`，`BackNavigationController.java L387` 在 `requestOverride == OVERRIDE_UNDEFINED` 分支旁处理该值；`ShellBackAnimationRegistry` 据此选 `TYPE_RETURN_TO_HOME` / `TYPE_CROSS_TASK` 等 runner。
+
+### 10.4 与插件动画 callback 的互斥
+
+`getTopCallback()`（L492）在 `PRIORITY_DEFAULT` 只保留最后注册的一个。所以：
+
+| 状态 | 该槽里是谁 | 谁画动画 |
+| --- | --- | --- |
+| `start()` | `OnBackAnimationCallback` | 网页（有 progress） |
+| `handoffToSystem()` | `SystemOverrideOnBackInvokedCallback` | 系统（**无 progress**） |
+| `resume()` | 重新变回 `OnBackAnimationCallback` | 网页 |
+
+`handoffToSystem()` 必须先 `unregister()` 让出槽位；失败时插件自动 `registerAnimationCallback()` 恢复，避免 back 死锁。网页侧收到 `systemBackHandoff` 只能做非阻塞提示，**不能画缩放动画**——这与 §2「系统动画与应用动画互斥」是同一条结论。
+
+### 10.5 反射的必要性
+
+`SystemOnBackInvokedCallbacks` 是 public platform 类，但 compileSdk 可能是 34（A14），且 `SystemOverrideOnBackInvokedCallback` 属 `@hide`。插件统一用 `Class.forName("android.window.SystemOnBackInvokedCallbacks")` + `getMethod(name, Activity.class)` 反射调用，返回值校验 `instanceof OnBackInvokedCallback`；找不到就 `getSystemCallbackCapabilities().available:false` 并带 `reason`，不假装支持。

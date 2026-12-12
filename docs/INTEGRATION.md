@@ -67,7 +67,59 @@ if (cap.available) await PredictiveBack.start();
 
 `progress` 已由系统 `BackProgressAnimator` 弹簧平滑并规范化到 [0,1]（`SCALE_FACTOR=100f`，输出前除以 100），不要再做一次缓动。
 
-## 三、主题色（可选）
+## 三、边衬区 / 系统栏（A16+ 必做）
+
+Android 16 对 targetSdk ≥ 36 强制 edge-to-edge，`@capacitor/status-bar` 的 `overlaysWebView` / `backgroundColor` 失效。分工：
+
+| 谁 | 干什么 |
+| --- | --- |
+| `@capacitor/core` 内置 **SystemBars** | `insetsHandling: css` 注入 `--safe-area-inset-*`、设置系统栏图标样式 |
+| **`capacitor-system-insets`** | 只回报 10 组 `WindowInsets.Type` 的 px/dp 真值、`appearanceBits`、`edgeToEdgeEnforced`，推 `insetsChanged` |
+
+```ts
+import { SystemInsets } from 'capacitor-system-insets';
+
+await SystemInsets.start();
+SystemInsets.addListener('insetsChanged', (p) => {
+  // p.px.statusBars.top / p.dp.navigationBars.bottom / p.density
+  applyInsets(p);
+});
+await SystemInsets.applyCssVariables();  // 可选：注入 --aosp-inset-<type>-<side>[-dp]
+const cap = await SystemInsets.getCapabilities();  // edgeToEdgeEnforced 判定
+```
+
+CSS 里用 `100dvh` 而非 `100vh`，并按 `--aosp-inset-statusBars-top` / `--aosp-inset-systemGestures-bottom` 留边。插件**不消费** insets（`OnApplyWindowInsetsListener` 原样返回），SystemBars 的处理链不受影响；浏览器下降级为 `env(safe-area-inset-*)` 估计值且 `available:false`。
+
+完整取值与行号见 [`docs/INSETS-AOSP.md`](./INSETS-AOSP.md)。
+
+## 三·补、预测式返回：让位给系统动画（A16 三条系统回调）
+
+网页层裁决函数返回 `false`（自己无处可退）时，不必总是 `finish()`——可以把返回**交还系统**，让它播放「返回主屏 / 跨任务」的提前动画：
+
+```ts
+import { PredictiveBack } from 'capacitor-predictive-back';
+
+const cap = await PredictiveBack.getSystemCallbackCapabilities();
+if (cap.available) await PredictiveBack.startSystemNavigationObserver(); // -2 只读观察
+
+PredictiveBack.addListener('systemNavigationObserved', () => showSystemBackHint());
+PredictiveBack.addListener('systemBackHandoff', (e) => {
+  // e.progressAvailable === false：此时系统窗口动画是唯一一层，禁止网页画缩放
+});
+
+// 网页栈已空、希望系统接管时：
+await PredictiveBack.handoffToSystem({ behavior: 'moveTaskToBack' });
+// 或 'finishAndRemoveTask'
+
+// 回到网页独占动画：
+await PredictiveBack.resume();
+```
+
+**互斥依据**：`getTopCallback()` 在 `PRIORITY_DEFAULT` 只保留最后注册的一个。`handoffToSystem()` 会先注销 `OnBackAnimationCallback` 让出槽位，再注册 A16 `SystemOnBackInvokedCallbacks` 提供的 override 回调；失败时自动恢复网页动画，不会把返回键锁死。`resume()` 反向操作。
+
+**关键限制**：handoff 期间**没有 progress**（A17 r1 的 observer 接口有 started/invoked/cancelled，唯独没有 `onBackProgressed`），网页只能做非阻塞提示，不能画缩放层。这与「系统动画 vs 应用动画互斥」是同一条结论，见 [`docs/PREDICTIVE-BACK-AOSP.md` §10](./PREDICTIVE-BACK-AOSP.md)。
+
+## 四、主题色（可选）
 
 ```ts
 import { MaterialYou } from 'capacitor-material-you';
@@ -82,7 +134,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appl
 
 系统色只在用户改壁纸后变，且应用必然先退到后台，所以回前台重取即可。浏览器/旧设备自动返回 `source:'none'` 或壁纸种子，业务无需分支。
 
-## 四、导航模式对照
+## 五、导航模式对照
 
 | | 手势导航 | 三键导航 |
 | --- | --- | --- |
@@ -91,22 +143,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appl
 
 即：**装了插件就不需要切三键**；只有坚持零原生改动、把动画纯做进网页里时，三键才是避开冲突的办法。
 
-## 五、自检
+## 六、自检
 
 ```bash
 node scripts/verify.mjs
 ```
 
-覆盖：三插件目录完整性、package.json 字段、Java 注解与 `@PluginMethod` 列表、TS 事件名一致性、manifest 片段、文档交叉引用。
+覆盖：**四插件**目录完整性、package.json 字段、Java 注解与 `@PluginMethod` 列表、TS 事件名一致性、manifest 片段、文档交叉引用。
 
 真机侧建议额外确认：
 - `PredictiveBack.isAvailable()` 返回 `platformSupported / dispatcherPresent / registered` 全 true
 - 拖拽时 `backProgressed` 事件持续到达、`progress` 单调且落在 [0,1]
 - 取消时收到 `backCancelled`，提交时只收到一次 `backInvoked` 且无重复 `goBack()`
 
-## 六、诚实留口
+## 七、诚实留口
 
-- 每帧 `notifyListeners` 的桥延迟、`BackProgressAnimator` 在 WebView 宿主上的表现**未做真机实测**，本手册是 A17 r1 源码级判定。
+- 每帧 `notifyListeners` 的桥延迟、`BackProgressAnimator` 在 WebView 宿主上的表现、insets 在刘海/横屏/折叠屏/三键 vs 手势矩阵下的组合**未做真机实测**，本手册是 A17 r1 源码级判定。
 - `getFrameTimeMillis()` 在 A16 SDK 属 flagged API，插件反射读取，失败回退 `SystemClock.uptimeMillis()`（对 rAF 插值够用，非 Choreographer 精确帧时间）。
 - 插件不提供 post-commit fling 速度值，网页侧沿用 `computePredictiveBackPostCommitFrame` 的默认参数。
 - `capacitor-material-you` 的 31 角色里 `inverseSurface / inverseOnSurface / inversePrimary` 因 Material Components 1.12.0 未暴露对应 `R.attr`，由 Web 侧调色板生成补位。

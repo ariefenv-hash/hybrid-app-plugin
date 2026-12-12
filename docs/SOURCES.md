@@ -14,6 +14,7 @@
 | AndroidX | `androidx/androidx @ androidx-main` | 确认 `OnBackPressedDispatcher` 已迁 `androidx.navigationevent`，无 `OnBackAnimationCallback` |
 | Capacitor | `ionic-team/capacitor @ main` | `Plugin.notifyListeners` / `Bridge.eval` / `BridgeActivity` 能力核验 |
 | Material Components | `com.google.android.material:material:1.12.0` | `DynamicColors.wrapContextIfAvailable` 与 31 个 `R.attr` |
+| **A17 r1 Insets / 系统回调** | 同 BFSU 仓（`94b4c163`） | `core/java/android/view/WindowInsets.java`、`WindowInsetsController.java`、`core/java/android/window/SystemOnBackInvokedCallbacks.java`、`OnBackInvokedDispatcher.java` |
 
 ## 镜像通道（实测口径，可直接复用）
 
@@ -56,7 +57,21 @@ git -C /tmp/a17base show HEAD:core/java/android/window/BackEvent.java  # lazy fe
 - `7a9e46ba… / 5bc9a7ce…` = **`platform/manifest` 仓**的 tag / peeled
 - `3f2c6efe…` = A17 r1 `BackEvent.java` 的 git blob sha
 
+## 本仓内原文字段
+
+`docs/sources-aosp17-r1/` 放了本轮新增的 4 份官方原文（共 ~119 KB）：
+
+```
+core/java/android/view/WindowInsets.java            (89,159 B, Type 位掩码/accessor 行号)
+core/java/android/view/WindowInsetsController.java  (15,574 B, APPEARANCE_* 行号)
+core/java/android/window/OnBackInvokedDispatcher.java (5,147 B, PRIORITY_* 行号)
+core/java/android/window/SystemOnBackInvokedCallbacks.java (6,782 B, 两个 override 回调签名)
+```
+
+另有 `md3e-aosp-sources/aosp17-back/aosp17-official/`（持久盘）里的 19 份预测式返回原文，含 `BackNavigationController.java` / `WindowOnBackInvokedDispatcher.java` / `CrossActivityBackAnimation.kt`，两者属同一 `94b4c163` 树。
+
 ## 未覆盖
 
 - 真机实测：每帧 `notifyListeners` 桥延迟、`BackProgressAnimator` 在 WebView 宿主上的表现。
 - `ShellBackAnimationRegistry` 各 runner 的逐帧参数（只核了分支选择与 `CrossActivityBackAnimation.kt` 常量）。
+- insets 的机型矩阵：刘海 `displayCutout`、横屏、折叠屏、三键 vs 手势下 `navigationBars` / `systemGestures` 的组合差异。

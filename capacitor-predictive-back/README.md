@@ -89,10 +89,30 @@ PredictiveBack.addListener('backInvoked', () => runPostCommitExit());
 | `stop()` | 注销，系统动画分支重新可用 |
 | `setDecision({enabled})` | 关掉原生 goBack/finish 回退，让 Web 全权处理（默认 true） |
 | `reportConsumed({consumed})` | Web 回报消费结果（备用通道） |
+| `getSystemCallbackCapabilities()` | 探测 A16 `SystemOnBackInvokedCallbacks` 两个 override 回调是否可用（反射，不硬编 API） |
+| `startSystemNavigationObserver()` / `stop...()` | 在 `PRIORITY_SYSTEM_NAVIGATION_OBSERVER = -2` 注册/注销只读观察者 |
+| `handoffToSystem({behavior})` | 让出 `PRIORITY_DEFAULT` 槽位，交还系统播放提前动画；`behavior`: `moveTaskToBack` / `finishAndRemoveTask` |
+| `resume()` | 撤销 handoff，重新注册网页独占的动画回调 |
 | `backStarted` | `{progress, swipeEdge, edgeCode, touchX, touchY, frameTimeMillis}` |
 | `backProgressed` | 同上，约 60fps；插件侧按 8ms / Δ0.005 节流 |
 | `backCancelled` | 手势取消，弹簧回 0 |
 | `backInvoked` | 提交点；随即做 `__HYBRID_BACK__` 裁决 |
+| `systemNavigationObserved` | 系统处理返回导航时收到（只读观察者，**无 progress**） |
+| `systemBackHandoff` | `{behavior, progressAvailable:false}`，网页只能做非阻塞提示 |
+
+## A16 三条系统回调：把返回交还系统
+
+A16 新增 `PRIORITY_SYSTEM_NAVIGATION_OBSERVER`，以及 `SystemOnBackInvokedCallbacks.moveTaskToBackCallback(activity)` / `finishAndRemoveTaskCallback(activity)` 两个系统 override 回调；注册后系统播放相应的「返回主屏 / 跨任务」提前动画 [citation:56]。
+
+因为 `getTopCallback()` 只保留 `PRIORITY_DEFAULT` 最后注册的一个，`handoffToSystem()` 会**先注销**本插件的 `OnBackAnimationCallback`，再注册系统 override；`resume()` 反向恢复。失败时自动重新注册动画回调，不会把返回键锁死。考证全文见 [`docs/PREDICTIVE-BACK-AOSP.md` §10](../docs/PREDICTIVE-BACK-AOSP.md)。
+
+```ts
+const cap = await PredictiveBack.getSystemCallbackCapabilities();
+if (cap.available) await PredictiveBack.startSystemNavigationObserver();
+await PredictiveBack.handoffToSystem({ behavior: 'moveTaskToBack' });
+```
+
+**handoff 期间没有 progress**：A17 r1 的 observer 接口有 `onBackStarted / onBackInvoked / onBackCancelled`，唯独没有 `onBackProgressed`，且系统窗口动画此时是唯一一层。网页侧收到 `systemBackHandoff` 只能做非阻塞提示，禁止画缩放动画——这正是「系统动画让位 ↔ 应用动画接管」的另一面。
 
 ## 三键导航
 
@@ -107,3 +127,4 @@ PredictiveBack.addListener('backInvoked', () => runPostCommitExit());
 - 每帧 `notifyListeners` 的桥延迟、WebView 宿主上 `BackProgressAnimator` 的实际表现未做真机实测（结论为 A17 r1 源码级判定）。
 - `getFrameTimeMillis()` 在 A16 SDK 属 flagged API，插件用反射读取，失败回退 `SystemClock.uptimeMillis()`；对 rAF 插值足够，但不是 Choreographer 精确帧时间。
 - 插件不提供 post-commit fling 的速度值；网页侧可沿用 `computePredictiveBackPostCommitFrame` 的 `releaseVelocity` 默认参数。
+- `SystemOnBackInvokedCallbacks` 为 A16+ platform 类、`SystemOverrideOnBackInvokedCallback` 为 `@hide`，插件统一反射调用；低版本 `getSystemCallbackCapabilities().available:false` 并带 `reason`，不假装支持。

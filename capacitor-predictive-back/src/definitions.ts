@@ -31,6 +31,21 @@ export interface PredictiveBackStartResult {
   sdkInt?: number;
 }
 
+/** A16 system-callback capabilities (reflective probe, never claimed when absent). */
+export interface SystemCallbackCapabilities {
+  sdkInt: number;
+  observerPriority: -2;
+  observerRegistered: boolean;
+  handoffActive: string | null;
+  systemCallbacksClass: boolean;
+  moveTaskToBack: boolean;
+  finishAndRemoveTask: boolean;
+  available: boolean;
+  reason?: string;
+}
+
+export type SystemBackBehavior = 'moveTaskToBack' | 'finishAndRemoveTask';
+
 export interface PredictiveBackPlugin extends Plugin {
   /** Capability probe without registering anything. */
   isAvailable(): Promise<PredictiveBackAvailability>;
@@ -50,12 +65,33 @@ export interface PredictiveBackPlugin extends Plugin {
   /** Secondary channel for the Web layer's decision result. */
   reportConsumed(options: { consumed: boolean }): Promise<{ consumed: boolean }>;
 
+  /** Probe A16 system-callback APIs (SystemOnBackInvokedCallbacks, observer priority). */
+  getSystemCallbackCapabilities(): Promise<SystemCallbackCapabilities>;
+
+  /** Read-only observer at PRIORITY_SYSTEM_NAVIGATION_OBSERVER. No progress delivered. */
+  startSystemNavigationObserver(): Promise<{ registered: boolean; alreadyRegistered: boolean }>;
+  stopSystemNavigationObserver(): Promise<{ unregistered: boolean }>;
+
+  /**
+   * Yield the PRIORITY_DEFAULT slot and let the system play its ahead-of-time
+   * return-home / cross-task animation. The Web layer must NOT draw a scale
+   * animation during the handoff (no progress is delivered).
+   */
+  handoffToSystem(options: { behavior: SystemBackBehavior }): Promise<{ handedOff: boolean; behavior: string }>;
+
+  /** Undo a handoff and re-arm the Web-owned animation callback. */
+  resume(): Promise<{ overrideRemoved: boolean; registered: boolean }>;
+
   addListener(
     eventName: 'backStarted' | 'backProgressed',
     listenerFunc: (ev: PredictiveBackEvent) => void,
   ): any;
   addListener(
-    eventName: 'backCancelled' | 'backInvoked',
-    listenerFunc: () => void,
+    eventName: 'backCancelled' | 'backInvoked' | 'systemNavigationObserved',
+    listenerFunc: (ev?: { reason?: string }) => void,
+  ): any;
+  addListener(
+    eventName: 'systemBackHandoff',
+    listenerFunc: (ev: { behavior: string; progressAvailable: boolean }) => void,
   ): any;
 }

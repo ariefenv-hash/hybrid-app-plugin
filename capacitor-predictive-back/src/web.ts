@@ -3,6 +3,8 @@ import type {
   PredictiveBackAvailability,
   PredictiveBackPlugin,
   PredictiveBackStartResult,
+  SystemBackBehavior,
+  SystemCallbackCapabilities,
 } from './definitions.js';
 
 /**
@@ -47,6 +49,35 @@ export class PredictiveBackWeb extends WebPlugin implements PredictiveBackPlugin
 
   async reportConsumed(o: { consumed: boolean }): Promise<{ consumed: boolean }> {
     return { consumed: !!o.consumed };
+  }
+
+  async getSystemCallbackCapabilities(): Promise<SystemCallbackCapabilities> {
+    return {
+      sdkInt: 0,
+      observerPriority: -2,
+      observerRegistered: false,
+      handoffActive: null,
+      systemCallbacksClass: false,
+      moveTaskToBack: false,
+      finishAndRemoveTask: false,
+      available: false,
+    };
+  }
+
+  async startSystemNavigationObserver(): Promise<{ registered: boolean; alreadyRegistered: boolean }> {
+    return { registered: false, alreadyRegistered: false };
+  }
+
+  async stopSystemNavigationObserver(): Promise<{ unregistered: boolean }> {
+    return { unregistered: false };
+  }
+
+  async handoffToSystem(o: { behavior: SystemBackBehavior }): Promise<{ handedOff: boolean; behavior: string }> {
+    return { handedOff: false, behavior: o.behavior };
+  }
+
+  async resume(): Promise<{ overrideRemoved: boolean; registered: boolean }> {
+    return { overrideRemoved: false, registered: false };
   }
 
   private onDown = (e: PointerEvent): void => {

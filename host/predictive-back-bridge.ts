@@ -36,6 +36,11 @@ export interface BridgeOptions {
   decide: () => boolean;
   /** Optional: override the default DOM frame application. */
   applyFrame?: (frame: PredictiveBackFrame) => void;
+  /**
+   * Optional: called when the back gesture is handed back to the system.
+   * `progressAvailable` is always false — do NOT draw a scale animation here.
+   */
+  onSystemHandoff?: (behavior: string) => void;
 }
 
 const EDGE_MAP: Record<string, 'left' | 'right'> = { left: 'left', right: 'right' };
@@ -104,6 +109,13 @@ export async function installPredictiveBackBridge(opts: BridgeOptions): Promise<
     pending = null;
     apply(computePredictiveBackFrame(0, 'left', width(), opts.isDark()));
   });
+  const hObserver = await PredictiveBack.addListener('systemNavigationObserved', () => {
+    // Read-only: the system is handling back navigation. No progress arrives.
+  });
+  const hHandoff = await PredictiveBack.addListener('systemBackHandoff', (ev: { behavior: string }) => {
+    phase = 'idle';
+    opts.onSystemHandoff?.(ev.behavior);
+  });
   const hInvoke = await PredictiveBack.addListener('backInvoked', () => {
     phase = 'post_commit';
     const start = lastFrame ?? computePredictiveBackFrame(0.42, 'left', width(), opts.isDark());
@@ -122,6 +134,7 @@ export async function installPredictiveBackBridge(opts: BridgeOptions): Promise<
     if (raf) cancelAnimationFrame(raf);
     hStarted?.remove?.(); hProgress?.remove?.();
     hCancel?.remove?.(); hInvoke?.remove?.();
+    hObserver?.remove?.(); hHandoff?.remove?.();
     void PredictiveBack.stop();
   };
 }

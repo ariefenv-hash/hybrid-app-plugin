@@ -27,7 +27,15 @@ const PLUGINS = {
   'capacitor-predictive-back': {
     java: 'android/src/main/java/com/getcapacitor/predictiveback/PredictiveBackPlugin.java',
     plugin: 'PredictiveBack',
-    methods: ['isAvailable', 'start', 'stop', 'setDecision', 'reportConsumed'],
+    methods: ['isAvailable', 'start', 'stop', 'setDecision', 'reportConsumed',
+              'getSystemCallbackCapabilities', 'startSystemNavigationObserver',
+              'stopSystemNavigationObserver', 'handoffToSystem', 'resume'],
+  },
+  'capacitor-system-insets': {
+    java: 'android/src/main/java/com/getcapacitor/insets/SystemInsetsPlugin.java',
+    plugin: 'SystemInsets',
+    methods: ['isAvailable', 'getInsets', 'getCapabilities', 'getSystemBarsAppearance',
+              'start', 'stop', 'applyCssVariables'],
   },
 };
 
@@ -67,7 +75,8 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   const java = read('capacitor-predictive-back/' + PLUGINS['capacitor-predictive-back'].java);
   const defs = read('capacitor-predictive-back/src/definitions.ts');
   const events = [...java.matchAll(/notifyListeners\("(\w+)"/g)].map((m) => m[1]);
-  const expected = ['backStarted', 'backProgressed', 'backCancelled', 'backInvoked'];
+  const expected = ['backStarted', 'backProgressed', 'backCancelled', 'backInvoked',
+                    'systemNavigationObserved', 'systemBackHandoff'];
   for (const e of expected) {
     check(events.includes(e), `Java emits ${e}`);
     check(defs.includes(`'${e}'`), `TS declares ${e}`);
@@ -79,6 +88,41 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   check(java.includes('__HYBRID_BACK__'), 'boolean decision handler');
   check(java.includes('MIN_EMIT_INTERVAL_MS'), 'progress throttle');
   check(!java.includes('EDGE_NONE'), 'numeric edge mapping (no flagged constant)');
+  // 第二块：A16 系统回调三条能力
+  for (const k of ['SystemOnBackInvokedCallbacks', 'moveTaskToBackCallback',
+                   'finishAndRemoveTaskCallback', 'PRIORITY_SYSTEM_NAVIGATION_OBSERVER = -2',
+                   'L469-470', 'L433-438', 'L387', 'handoffToSystem', 'resume']) {
+    check(java.includes(k), `A16 system-callback anchor ${k}`);
+  }
+  for (const m of ['getSystemCallbackCapabilities', 'startSystemNavigationObserver',
+                   'stopSystemNavigationObserver', 'handoffToSystem', 'resume']) {
+    check(defs.includes(`${m}(`), `TS declares ${m}`);
+  }
+  check(java.includes('registerAnimationCallback'), 'extracted re-arm helper');
+
+  // 第一块：Insets 真源锚点
+  {
+    const ij = read('capacitor-system-insets/' + PLUGINS['capacitor-system-insets'].java);
+    const idefs = read('capacitor-system-insets/src/definitions.ts');
+    const iweb = read('capacitor-system-insets/src/web.ts');
+    for (const k of ['WindowInsetsCompat', 'Type.statusBars()', 'Type.navigationBars()',
+                     'Type.ime()', 'Type.systemGestures()', 'Type.displayCutout()',
+                     'Type.systemBars()', 'getRootWindowInsets',
+                     'APPEARANCE', 'isEdgeToEdgeEnforced', 'insetsChanged',
+                     '--aosp-inset-', 'androidx.core:core']) {
+      check(ij.includes(k), `Insets Java anchor ${k}`);
+    }
+    for (const k of ['statusBars', 'navigationBars', 'mandatorySystemGestures',
+                     'displayCutout', 'systemBars', 'edgeToEdgeEnforced', 'insetsChanged']) {
+      check(idefs.includes(k), `Insets TS anchor ${k}`);
+    }
+    check(iweb.includes('env(safe-area-inset-top)'), 'Insets web fallback via CSS env');
+    check(!ij.includes('placeholder, never used'), 'no placeholder dead code');
+    const idoc = read('docs/INSETS-AOSP.md');
+    for (const k of ['L1893', 'L2027', 'L2051', 'L2136', 'L65', 'L71', '94b4c163']) {
+      check(idoc.includes(k), `INSETS-AOSP anchor ${k}`);
+    }
+  }
 
   // 3. 宿主互斥与 manifest
   const act = read('host/MainActivity.java');
@@ -94,18 +138,21 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   check(bridge.includes('computePredictiveBackPostCommitFrame'), 'bridge: post-commit fn');
   check(bridge.includes('__HYBRID_BACK__'), 'bridge: decision handler');
   const doc = read('docs/PREDICTIVE-BACK-AOSP.md');
-  for (const k of ['94b4c163', 'L482', 'L730', 'L492', 'L770', 'SCALE_FACTOR', 'ObserverOnBackAnimationCallback']) {
+  for (const k of ['94b4c163', 'L482', 'L730', 'L492', 'L770', 'SCALE_FACTOR',
+                   'ObserverOnBackAnimationCallback', 'SystemOnBackInvokedCallbacks',
+                   'L63', 'L77', 'L387']) {
     check(doc.includes(k), `AOSP doc anchor ${k}`);
   }
   const integ = read('docs/INTEGRATION.md');
-  for (const k of ['enableOnBackInvokedCallback', 'getTopCallback', '__HYBRID_BACK__', '三键']) {
+  for (const k of ['enableOnBackInvokedCallback', 'getTopCallback', '__HYBRID_BACK__',
+                   '三键', 'handoffToSystem', 'SystemInsets', 'edgeToEdgeEnforced']) {
     check(integ.includes(k), `INTEGRATION anchor ${k}`);
   }
 }
 
 // 5. 顶层
 for (const f of ['README.md', 'LICENSE', '.gitignore', 'docs/INTEGRATION.md',
-                 'docs/PREDICTIVE-BACK-AOSP.md', 'docs/SOURCES.md',
+                 'docs/PREDICTIVE-BACK-AOSP.md', 'docs/INSETS-AOSP.md', 'docs/SOURCES.md',
                  'host/MainActivity.java', 'host/predictive-back-bridge.ts',
                  'host/AndroidManifest.snippet.xml']) check(has(f), `root: ${f}`);
 
