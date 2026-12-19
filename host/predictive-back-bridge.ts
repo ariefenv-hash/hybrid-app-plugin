@@ -138,3 +138,50 @@ export async function installPredictiveBackBridge(opts: BridgeOptions): Promise<
     void PredictiveBack.stop();
   };
 }
+
+
+/* ============================================================
+ * C1 · 预测式返回用于「其它类型菜单动画」的落点（调研报告 §6 / §8）
+ * 官方四类入口里，只有 bottom/side sheets、Search 在 MDC 1.10.0+ 有现成动画；
+ * 其余菜单必须走「应用自己画动画」分支：用 Progress API 的 progress 自己驱动属性动画。
+ * 本文件只登记落点与裁决顺序，不新增监听器、不改变插件行为。
+ * ============================================================ */
+
+/** 四类官方入口 + 自定义层；progressOwner=app 表示必须应用自己画动画。 */
+export const MENU_ANIMATION_TARGETS = [
+  { id: 'bottomSheet',    entry: 'MDC 1.10.0+ Bottom sheet / MaterialBackHandler', progressOwner: 'mdc' },
+  { id: 'sideSheet',      entry: 'MDC 1.10.0+ Side sheet (Sheet 接口)',            progressOwner: 'mdc' },
+  { id: 'searchView',     entry: 'MDC 1.10.0+ SearchView / MaterialBackHandler',   progressOwner: 'mdc' },
+  { id: 'navigationView', entry: 'NavigationView + MaterialBackOrchestrator',      progressOwner: 'app' },
+  { id: 'customTransition', entry: 'AndroidX Activity Progress API / OnBackAnimationCallback',
+    progressOwner: 'app' },
+] as const;
+
+export type MenuAnimationTargetId = typeof MENU_ANIMATION_TARGETS[number]['id'];
+
+/**
+ * 多级菜单返回裁决：顶层浮层 → 模态 → 路由栈 → 交还原生。
+ * 直接作为 installPredictiveBackBridge 的 opts.decide / window.__HYBRID_BACK__。
+ * 硬约束：
+ *  ① 系统窗口动画（ShellBackAnimationRegistry）与「progress 交给 JS」二选一；
+ *  ② PRIORITY_SYSTEM_NAVIGATION_OBSERVER 只读观察者没有 onBackProgressed；
+ *  ③ OnBackAnimationCallback 与 OnBackPressedCallback 争抢同一 dispatcher 的 top callback；
+ *  ④ handoffToSystem 期间 progressAvailable=false，禁止网页画缩放层。
+ */
+export interface MenuBackStack {
+  topMenuOpen?: () => boolean;
+  closeTopMenu?: () => void;
+  dialogOpen?: () => boolean;
+  closeDialog?: () => void;
+  canGoBack?: () => boolean;
+  goBack?: () => void;
+}
+
+export function decideMenuBack(stack: MenuBackStack): () => boolean {
+  return () => {
+    if (stack.topMenuOpen?.()) { stack.closeTopMenu?.(); return true; }
+    if (stack.dialogOpen?.())  { stack.closeDialog?.();  return true; }
+    if (stack.canGoBack?.())   { stack.goBack?.();       return true; }
+    return false;   // 网页栈已空：交给原生 / 系统动画层
+  };
+}

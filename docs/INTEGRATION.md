@@ -67,6 +67,10 @@ if (cap.available) await PredictiveBack.start();
 
 `progress` 已由系统 `BackProgressAnimator` 弹簧平滑并规范化到 [0,1]（`SCALE_FACTOR=100f`，输出前除以 100），不要再做一次缓动。
 
+> **C1 落点**：预测式返回用于 bottom/side sheet、Search、抽屉与自定义转场的四类入口、
+> 4 条硬约束，以及 `MENU_ANIMATION_TARGETS` / `decideMenuBack(stack)` 两个显式化导出，
+> 统一见 [**C1-MENU-ANIMATION-LANDING.md**](./C1-MENU-ANIMATION-LANDING.md)。
+
 ## 三、边衬区 / 系统栏（A16+ 必做）
 
 Android 16 对 targetSdk ≥ 36 强制 edge-to-edge，`@capacitor/status-bar` 的 `overlaysWebView` / `backgroundColor` 失效。分工：

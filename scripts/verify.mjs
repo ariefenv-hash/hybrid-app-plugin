@@ -150,8 +150,26 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   }
 }
 
+// 4b. C1 落点确认：菜单动画目标表 / 多级裁决 / 文档交叉引用
+{
+  const b = read('host/predictive-back-bridge.ts');
+  const c1 = read('docs/C1-MENU-ANIMATION-LANDING.md');
+  for (const k of ['MENU_ANIMATION_TARGETS', 'decideMenuBack', 'progressOwner',
+                   'MenuBackStack', 'customTransition']) {
+    check(b.includes(k), `C1 bridge 缺 ${k}`);
+  }
+  for (const k of ['MDC 1.10.0+', 'MaterialBackOrchestrator', 'Progress API',
+                   'OnBackAnimationCallback', 'progressAvailable', 'computePredictiveBackFrame',
+                   '二选一', 'SCALE_FACTOR']) {
+    check(c1.includes(k), `C1 文档缺 ${k}`);
+  }
+  check(read('README.md').includes('C1-MENU-ANIMATION-LANDING.md'), 'C1 README 未交叉引用');
+  check(read('docs/INTEGRATION.md').includes('C1-MENU-ANIMATION-LANDING.md'), 'C1 INTEGRATION 未交叉引用');
+}
+
 // 5. 顶层
 for (const f of ['README.md', 'LICENSE', '.gitignore', 'docs/INTEGRATION.md',
+                 'docs/C1-MENU-ANIMATION-LANDING.md',
                  'docs/PREDICTIVE-BACK-AOSP.md', 'docs/INSETS-AOSP.md', 'docs/SOURCES.md',
                  'host/MainActivity.java', 'host/predictive-back-bridge.ts',
                  'host/AndroidManifest.snippet.xml']) check(has(f), `root: ${f}`);

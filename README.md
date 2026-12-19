@@ -32,6 +32,8 @@ npx cap sync
 4. A16+ 调 `SystemInsets.start()` 消费边衬区真值；需要系统色时 `MaterialYou.getSystemColors()`，回前台重新调用即可跟随壁纸变化
 
 完整步骤、互斥坑、多级路由映射见 [**docs/INTEGRATION.md**](./docs/INTEGRATION.md)。
+预测式返回用于其它类型菜单动画的落点与 4 条硬约束见
+[**docs/C1-MENU-ANIMATION-LANDING.md**](./docs/C1-MENU-ANIMATION-LANDING.md)。
 
 ## 设计原则
 
