@@ -261,7 +261,7 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
 // 4e. CI：自检与插件类型检查必须自动跑（不改宿主、不产出 APK）
 {
   const wf = read('.github/workflows/verify.yml');
-  for (const k of ['node scripts/verify.mjs', 'npm run verify', 'setup-node',
+  for (const k of ['node scripts/verify.mjs', 'tsc -p', 'setup-node',
                    'actions/checkout', 'capacitor-foreground-wake', 'capacitor-audio-focus']) {
     check(wf.includes(k), `CI 缺 ${k}`);
   }

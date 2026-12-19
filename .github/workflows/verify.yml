@@ -19,12 +19,16 @@ jobs:
       - name: Repository self-check
         run: node scripts/verify.mjs
 
-      # 六个插件各自 tsc --noEmit；host/*.ts 是示意桥，不参与构建
+      # 根目录一次装齐 devDependencies，避免每个插件重复解析 peer 依赖；
+      # 逐插件 tsc -p 从根 node_modules 解析 @capacitor/core。
+      # host/*.ts 是示意桥（依赖外部 drop-in），不参与构建。
       - name: Plugin type checks
         run: |
+          npm install --no-save --legacy-peer-deps --no-audit --no-fund \
+            typescript@5.6.3 @capacitor/core@8.6.2
           for d in capacitor-material-you capacitor-back-passthrough \
                    capacitor-predictive-back capacitor-system-insets \
                    capacitor-foreground-wake capacitor-audio-focus; do
             echo "== $d =="
-            (cd "$d" && npm install --no-audit --no-fund --ignore-scripts && npm run verify)
+            ./node_modules/.bin/tsc -p "$d/tsconfig.json" --noEmit
           done
