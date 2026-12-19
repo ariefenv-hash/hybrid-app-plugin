@@ -37,6 +37,17 @@ const PLUGINS = {
     methods: ['isAvailable', 'getInsets', 'getCapabilities', 'getSystemBarsAppearance',
               'start', 'stop', 'applyCssVariables'],
   },
+  'capacitor-foreground-wake': {
+    java: 'android/src/main/java/com/getcapacitor/foregroundwake/ForegroundWakePlugin.java',
+    plugin: 'ForegroundWake',
+    methods: ['isAvailable', 'start', 'stop', 'getState', 'setKeepScreenOn'],
+  },
+  'capacitor-audio-focus': {
+    java: 'android/src/main/java/com/getcapacitor/audiofocus/AudioFocusPlugin.java',
+    plugin: 'AudioFocus',
+    methods: ['isAvailable', 'request', 'abandon', 'getState',
+              'setMediaSessionMetadata', 'setPlaybackState'],
+  },
 };
 
 // 1. 目录与 package.json
@@ -167,11 +178,93 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   check(read('docs/INTEGRATION.md').includes('C1-MENU-ANIMATION-LANDING.md'), 'C1 INTEGRATION 未交叉引用');
 }
 
+// 4c. 长时运行两插件：平台真源锚点 / manifest / 浏览器降级 / 事件名
+{
+  const wj = read('capacitor-foreground-wake/' + PLUGINS['capacitor-foreground-wake'].java);
+  const ws = read('capacitor-foreground-wake/android/src/main/java/com/getcapacitor/foregroundwake/ForegroundWakeService.java');
+  const wm = read('capacitor-foreground-wake/android/src/main/AndroidManifest.xml');
+  const wd = read('capacitor-foreground-wake/src/definitions.ts');
+  const ww = read('capacitor-foreground-wake/src/web.ts');
+  for (const k of ['WAKE_LOCK', 'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS',
+                   'startForegroundService', 'FLAG_KEEP_SCREEN_ON', 'notifyListeners',
+                   'heartbeat', 'wakeReleased', 'handleOnDestroy']) {
+    check(wj.includes(k), `Wake Java 锚点 ${k}`);
+  }
+  for (const k of ['PARTIAL_WAKE_LOCK', 'startForeground(', 'FOREGROUND_SERVICE_TYPE_SPECIAL_USE',
+                   'NotificationChannel', 'START_STICKY', 'uptimeMillis', 'buildNotification']) {
+    check(ws.includes(k), `Wake Service 锚点 ${k}`);
+  }
+  for (const k of ['android.permission.WAKE_LOCK', 'android.permission.FOREGROUND_SERVICE',
+                   'FOREGROUND_SERVICE_SPECIAL_USE', 'POST_NOTIFICATIONS',
+                   'foregroundServiceType="specialUse"', 'PROPERTY_SPECIAL_USE_FGS_SUBTYPE',
+                   'ForegroundWakeService']) {
+    check(wm.includes(k), `Wake manifest 锚点 ${k}`);
+  }
+  for (const k of ['wakeLock', "request('screen')", 'visibilitychange', 'web-wake-lock',
+                   'heartbeat', 'wakeReleased']) {
+    check(ww.includes(k), `Wake web 降级锚点 ${k}`);
+  }
+  for (const k of ['ForegroundWakeHeartbeatEvent', 'ForegroundWakeReleasedEvent',
+                   'ForegroundWakeOptions', 'ForegroundWakeState', 'uptimeMillis', 'serviceType']) {
+    check(wd.includes(k), `Wake TS 锚点 ${k}`);
+  }
+  check(read('capacitor-foreground-wake/README.md').includes('PARTIAL_WAKE_LOCK'), 'Wake README 回源');
+
+  const aj = read('capacitor-audio-focus/' + PLUGINS['capacitor-audio-focus'].java);
+  const ad = read('capacitor-audio-focus/src/definitions.ts');
+  const aw = read('capacitor-audio-focus/src/web.ts');
+  for (const k of ['AUDIOFOCUS_GAIN', 'AudioFocusRequest.Builder', 'setWillPauseWhenDucked',
+                   'setAcceptsDelayedFocus', 'AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK',
+                   'AudioAttributes.USAGE_MEDIA', 'MediaSession', 'PlaybackState',
+                   'MediaMetadata', 'abandonAudioFocusRequest', 'audioFocusChange',
+                   'DUCK_SCALE = 0.35', 'AUDIOFOCUS_REQUEST_DELAYED', 'handleOnDestroy']) {
+    check(aj.includes(k), `AudioFocus Java 锚点 ${k}`);
+  }
+  for (const k of ['lossTransientCanDuck', 'duckScale', 'MediaSessionMetadata',
+                   'MediaPlaybackState', 'requestMethod', 'focusChangeInt']) {
+    check(ad.includes(k), `AudioFocus TS 锚点 ${k}`);
+  }
+  for (const k of ['navigator as any', 'mediaSession', 'MediaMetadata', 'no-media-session']) {
+    check(aw.includes(k), `AudioFocus web 降级锚点 ${k}`);
+  }
+  check(read('capacitor-audio-focus/README.md').includes('AudioFocusRequest.Builder'), 'AudioFocus README 回源');
+  check(!read('capacitor-audio-focus/android/src/main/AndroidManifest.xml').includes('uses-permission'),
+        'AudioFocus 不申请权限（与 Wake 分工）');
+}
+
+// 4d. 单页预测式返回体验增强 + 通知接入口径
+{
+  const b = read('host/single-page-back-bridge.ts');
+  const ex = read('docs/PREDICTIVE-BACK-EXPERIENCE.md');
+  const nt = read('docs/NOTIFICATIONS.md');
+  for (const k of ['SHEET_BACK_TARGETS', 'decideSinglePageBack', 'installSinglePageBackBridge',
+                   'applySheetProgress', 'immersiveOverlay', 'MAX_SCALE = 0.85',
+                   'INITIAL_ENTERING_SCALE = 0.95', '__HYBRID_BACK__', 'backStarted',
+                   'backProgressed', 'backCancelled', 'backInvoked', 'systemBackHandoff',
+                   'PredictiveBack.start', 'PredictiveBack.stop', 'progressAvailable']) {
+    check(b.includes(k), `单页桥缺 ${k}`);
+  }
+  for (const k of ['C1-MENU-ANIMATION-LANDING.md', 'SCALE_FACTOR', 'immersiveOverlay',
+                   '不做二次缓动', '交还原生', 'applySheetProgress']) {
+    check(ex.includes(k), `体验增强文档缺 ${k}`);
+  }
+  for (const k of ['@capacitor/local-notifications', 'POST_NOTIFICATIONS', 'Notification API',
+                   'capacitor-foreground-wake', 'Date.now()', 'SCHEDULE_EXACT_ALARM']) {
+    check(nt.includes(k), `通知文档缺 ${k}`);
+  }
+  check(read('README.md').includes('PREDICTIVE-BACK-EXPERIENCE.md'), 'README 未引用体验增强文档');
+  check(read('README.md').includes('docs/NOTIFICATIONS.md'), 'README 未引用通知文档');
+  check(read('docs/INTEGRATION.md').includes('PREDICTIVE-BACK-EXPERIENCE.md'), 'INTEGRATION 未引用体验增强');
+  check(read('docs/INTEGRATION.md').includes('NOTIFICATIONS.md'), 'INTEGRATION 未引用通知口径');
+}
+
 // 5. 顶层
 for (const f of ['README.md', 'LICENSE', '.gitignore', 'docs/INTEGRATION.md',
-                 'docs/C1-MENU-ANIMATION-LANDING.md',
+                 'docs/C1-MENU-ANIMATION-LANDING.md', 'docs/PREDICTIVE-BACK-EXPERIENCE.md',
+                 'docs/NOTIFICATIONS.md',
                  'docs/PREDICTIVE-BACK-AOSP.md', 'docs/INSETS-AOSP.md', 'docs/SOURCES.md',
                  'host/MainActivity.java', 'host/predictive-back-bridge.ts',
+                 'host/single-page-back-bridge.ts',
                  'host/AndroidManifest.snippet.xml']) check(has(f), `root: ${f}`);
 
 // 6. 文件计数

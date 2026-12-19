@@ -166,3 +166,24 @@ node scripts/verify.mjs
 - `getFrameTimeMillis()` 在 A16 SDK 属 flagged API，插件反射读取，失败回退 `SystemClock.uptimeMillis()`（对 rAF 插值够用，非 Choreographer 精确帧时间）。
 - 插件不提供 post-commit fling 速度值，网页侧沿用 `computePredictiveBackPostCommitFrame` 的默认参数。
 - `capacitor-material-you` 的 31 角色里 `inverseSurface / inverseOnSurface / inversePrimary` 因 Material Components 1.12.0 未暴露对应 `R.attr`，由 Web 侧调色板生成补位。
+
+## 八、长时运行与通知（向前兼容）
+
+上面各节讲的是「壳的边界」；间隔计时 / 连续白噪音这类应用还要补三层，
+都不改本手册前七节的任何结论：
+
+| 层 | 接入 | 详见 |
+| --- | --- | --- |
+| 后台不被冻 | `ForegroundWake.start()` 起 `PARTIAL_WAKE_LOCK` + specialUse FGS；网页层继续用 `Date.now()` 绝对时间戳 | `capacitor-foreground-wake/README.md` |
+| 音频焦点 | `AudioFocus.request()` + `audioFocusChange` 事件，按 `duckScale` 自己做增益渐变 | `capacitor-audio-focus/README.md` |
+| 状态栏通知 | `@capacitor/local-notifications`（不自研插件），注意 API 33+ `POST_NOTIFICATIONS` 运行时申请与前台常驻通知渠道分离 | [docs/NOTIFICATIONS.md](./NOTIFICATIONS.md) |
+
+`POST_NOTIFICATIONS` 在 `capacitor-foreground-wake` 的 library manifest 与
+`@capacitor/local-notifications` 里都会出现，Gradle manifest 合并是**去重**语义；
+但运行时申请权限的代码应集中在宿主一处。
+
+**单页应用没有多级路由栈也能用预测式返回**：`host/single-page-back-bridge.ts`
+把 `progress` 映射到弹层 / 抽屉 / 沉浸式覆盖层，裁决顺序与「不可打断层」的
+处理见 [docs/PREDICTIVE-BACK-EXPERIENCE.md](./PREDICTIVE-BACK-EXPERIENCE.md)。
+C1 的四条硬约束（尤其「系统窗口动画与 JS progress 二选一」「不做二次缓动」）
+在那里同样适用。

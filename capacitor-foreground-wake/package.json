@@ -1,0 +1,20 @@
+{
+  "name": "capacitor-foreground-wake",
+  "version": "0.1.0",
+  "description": "Keep a Capacitor WebView's interval timers alive: PARTIAL_WAKE_LOCK + specialUse foreground service + optional screen wake lock. Ships a browser fallback built on the Wake Lock API, so web apps need no platform branch.",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist", "android", "src", "README.md"],
+  "scripts": {
+    "build": "tsc --incremental false",
+    "verify": "tsc --noEmit",
+    "pack": "npm pack"
+  },
+  "keywords": ["capacitor", "capacitor-plugin", "wake-lock", "foreground-service", "background", "webview", "timer", "android"],
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": ">=5.0.0" },
+  "devDependencies": { "@capacitor/core": "^8.6.2", "typescript": "^5.6.3" },
+  "license": "MIT"
+}
