@@ -1,0 +1,30 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 仓库结构 / 声明一致性 / 原生-JS 事件名 / AOSP 源码锚点 / 文档引用
+      - name: Repository self-check
+        run: node scripts/verify.mjs
+
+      # 六个插件各自 tsc --noEmit；host/*.ts 是示意桥，不参与构建
+      - name: Plugin type checks
+        run: |
+          for d in capacitor-material-you capacitor-back-passthrough \
+                   capacitor-predictive-back capacitor-system-insets \
+                   capacitor-foreground-wake capacitor-audio-focus; do
+            echo "== $d =="
+            (cd "$d" && npm install --no-audit --no-fund --ignore-scripts && npm run verify)
+          done

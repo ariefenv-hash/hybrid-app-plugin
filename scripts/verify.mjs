@@ -258,6 +258,16 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   check(read('docs/INTEGRATION.md').includes('NOTIFICATIONS.md'), 'INTEGRATION 未引用通知口径');
 }
 
+// 4e. CI：自检与插件类型检查必须自动跑（不改宿主、不产出 APK）
+{
+  const wf = read('.github/workflows/verify.yml');
+  for (const k of ['node scripts/verify.mjs', 'npm run verify', 'setup-node',
+                   'actions/checkout', 'capacitor-foreground-wake', 'capacitor-audio-focus']) {
+    check(wf.includes(k), `CI 缺 ${k}`);
+  }
+  check(read('README.md').includes('scripts/verify.mjs'), 'README 未写自检命令');
+}
+
 // 5. 顶层
 for (const f of ['README.md', 'LICENSE', '.gitignore', 'docs/INTEGRATION.md',
                  'docs/C1-MENU-ANIMATION-LANDING.md', 'docs/PREDICTIVE-BACK-EXPERIENCE.md',
@@ -265,7 +275,7 @@ for (const f of ['README.md', 'LICENSE', '.gitignore', 'docs/INTEGRATION.md',
                  'docs/PREDICTIVE-BACK-AOSP.md', 'docs/INSETS-AOSP.md', 'docs/SOURCES.md',
                  'host/MainActivity.java', 'host/predictive-back-bridge.ts',
                  'host/single-page-back-bridge.ts',
-                 'host/AndroidManifest.snippet.xml']) check(has(f), `root: ${f}`);
+                 'host/AndroidManifest.snippet.xml', '.github/workflows/verify.yml']) check(has(f), `root: ${f}`);
 
 // 6. 文件计数
 function walk(d) {
