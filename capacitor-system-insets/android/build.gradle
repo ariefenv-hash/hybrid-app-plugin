@@ -22,4 +22,5 @@ dependencies {
     // WindowInsetsCompat / ViewCompat / Insets. Ships with Capacitor 6+ templates;
     // Gradle picks the higher version if the host already declares it.
     implementation "androidx.core:core:1.13.1"
+    implementation "androidx.appcompat:appcompat:1.7.0"
 }

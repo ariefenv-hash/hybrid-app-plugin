@@ -19,4 +19,8 @@ android {
 repositories { google(); mavenCentral() }
 // No androidx / material dependency: OnBackAnimationCallback and BackEvent are
 // platform (android.window) APIs since API 34, available with compileSdk 34+.
-dependencies { implementation project(':capacitor-android') }
+dependencies {
+    implementation project(':capacitor-android')
+    // Plugin.getActivity() resolves to AppCompatActivity (Capacitor 8 keeps it non-transitive).
+    implementation "androidx.appcompat:appcompat:1.7.0"
+}

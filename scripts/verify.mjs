@@ -268,6 +268,10 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
                    'actions/checkout', 'capacitor-foreground-wake', 'capacitor-audio-focus']) {
     check(wf.includes(k), `CI 缺 ${k}`);
   }
+  // Capacitor 8: Plugin.getActivity() 返回 AppCompatActivity，使用该方法的插件必须显式声明编译依赖
+  for (const d of ['capacitor-foreground-wake', 'capacitor-predictive-back', 'capacitor-system-insets']) {
+    check(read(`${d}/android/build.gradle`).includes('androidx.appcompat'), `${d}: appcompat 编译依赖`);
+  }
   check(read('README.md').includes('scripts/verify.mjs'), 'README 未写自检命令');
 }
 
