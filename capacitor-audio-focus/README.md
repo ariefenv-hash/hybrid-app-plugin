@@ -9,7 +9,7 @@ WebView 里的 `AudioContext` 能合成声音，但拿不到系统音频焦点�
 的 `AudioManager.java` 定义了一套完整的焦点协商：`AUDIOFOCUS_GAIN`（1）、
 `AUDIOFOCUS_REQUEST_GRANTED`（1）、`AUDIOFOCUS_REQUEST_DELAYED`（2）、
 `AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK` 等。API 26+ 用
-`AudioFocusRequest.Builder`，以下只能用 `requestAudioFocus(...)` 弃用重载。
+`AudioFocusRequest.Builder`（`setAcceptsDelayedFocusGain` 为延迟焦点的平台方法名），以下只能用 `requestAudioFocus(...)` 弃用重载。
 
 两条路径共用**同一个** `OnAudioFocusChangeListener`，WebView 收到的事件名一致。
 

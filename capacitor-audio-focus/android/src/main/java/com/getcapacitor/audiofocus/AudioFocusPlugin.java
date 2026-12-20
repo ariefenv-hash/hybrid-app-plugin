@@ -80,7 +80,7 @@ public class AudioFocusPlugin extends Plugin {
             Boolean pauseDucked = call.getBoolean("willPauseWhenDucked");
             b.setWillPauseWhenDucked(pauseDucked != null && pauseDucked);
             Boolean delayed = call.getBoolean("acceptsDelayedFocus");
-            b.setAcceptsDelayedFocus(delayed != null && delayed);
+            b.setAcceptsDelayedFocusGain(delayed != null && delayed);
             focusRequest = b.build();
             result = manager().requestAudioFocus(focusRequest);
         } else {

@@ -213,8 +213,7 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   const aj = read('capacitor-audio-focus/' + PLUGINS['capacitor-audio-focus'].java);
   const ad = read('capacitor-audio-focus/src/definitions.ts');
   const aw = read('capacitor-audio-focus/src/web.ts');
-  for (const k of ['AUDIOFOCUS_GAIN', 'AudioFocusRequest.Builder', 'setWillPauseWhenDucked',
-                   'setAcceptsDelayedFocus', 'AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK',
+  for (const k of ['AUDIOFOCUS_GAIN', 'AudioFocusRequest.Builder', 'setWillPauseWhenDucked', 'setAcceptsDelayedFocusGain', 'AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK',
                    'AudioAttributes.USAGE_MEDIA', 'MediaSession', 'PlaybackState',
                    'MediaMetadata', 'abandonAudioFocusRequest', 'audioFocusChange',
                    'DUCK_SCALE = 0.35', 'AUDIOFOCUS_REQUEST_DELAYED', 'handleOnDestroy']) {
@@ -227,6 +226,7 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
   for (const k of ['navigator as any', 'mediaSession', 'MediaMetadata', 'no-media-session']) {
     check(aw.includes(k), `AudioFocus web 降级锚点 ${k}`);
   }
+  check(!aj.includes('setAcceptsDelayedFocus('), 'AudioFocus 不使用不存在的 setAcceptsDelayedFocus');
   check(read('capacitor-audio-focus/README.md').includes('AudioFocusRequest.Builder'), 'AudioFocus README 回源');
   check(!read('capacitor-audio-focus/android/src/main/AndroidManifest.xml').includes('uses-permission'),
         'AudioFocus 不申请权限（与 Wake 分工）');
