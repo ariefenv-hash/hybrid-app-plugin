@@ -30,6 +30,9 @@ repositories {
 
 dependencies {
     implementation project(':capacitor-android')
-    // No androidx / material dependency: the foreground notification is built
-    // with the platform Notification.Builder, so the plugin stays host-agnostic.
+    // Plugin.getActivity() resolves to AppCompatActivity; an explicit compile
+    // dependency is needed because capacitor-android keeps appcompat non-transitive.
+    implementation "androidx.appcompat:appcompat:1.7.0"
+    // The foreground notification itself is built with the platform
+    // Notification.Builder, so no material / Kotlin dependency is required.
 }

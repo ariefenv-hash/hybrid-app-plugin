@@ -44,12 +44,12 @@ public class ForegroundWakePlugin extends Plugin implements ForegroundWakeServic
     @PluginMethod
     public void isAvailable(PluginCall call) {
         JSObject ret = new JSObject();
-        boolean wake = hasPermission(Manifest.permission.WAKE_LOCK);
-        boolean fgs = hasPermission(Manifest.permission.FOREGROUND_SERVICE);
+        boolean wake = isPermissionGranted(Manifest.permission.WAKE_LOCK);
+        boolean fgs = isPermissionGranted(Manifest.permission.FOREGROUND_SERVICE);
         if (Build.VERSION.SDK_INT >= 34) {
-            fgs = fgs && hasPermission("android.permission.FOREGROUND_SERVICE_SPECIAL_USE");
+            fgs = fgs && isPermissionGranted("android.permission.FOREGROUND_SERVICE_SPECIAL_USE");
         }
-        boolean notif = Build.VERSION.SDK_INT < 33 || hasPermission(Manifest.permission.POST_NOTIFICATIONS);
+        boolean notif = Build.VERSION.SDK_INT < 33 || isPermissionGranted(Manifest.permission.POST_NOTIFICATIONS);
         ret.put("available", wake && fgs);
         ret.put("source", wake && fgs ? "platform" : "none");
         ret.put("sdkInt", Build.VERSION.SDK_INT);
@@ -60,7 +60,7 @@ public class ForegroundWakePlugin extends Plugin implements ForegroundWakeServic
         call.resolve(ret);
     }
 
-    private boolean hasPermission(String name) {
+    private boolean isPermissionGranted(String name) {
         return getContext().checkSelfPermission(name) == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 

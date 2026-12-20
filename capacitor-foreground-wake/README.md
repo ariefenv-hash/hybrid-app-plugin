@@ -57,7 +57,7 @@ await ForegroundWake.stop();
 
 - **单一真源仍是网页层**：本插件不计时、不推进状态，只保证 WebView 有 CPU 时间。
 - 心跳是**旁证**不是时钟；`uptimeMillis` 供对照，不许用来算剩余时间。
-- 零额外原生依赖：前台通知用平台 `Notification.Builder`，不引 androidx/material。
+- 仅一项编译依赖 `androidx.appcompat`（`Plugin.getActivity()` 返回 AppCompatActivity，Capacitor 未传递），前台通知用平台 `Notification.Builder`，不引 material / Kotlin。
 - 全 Java，无 Kotlin；不改宿主主题、不注册返回回调。
 - `PARTIAL_WAKE_LOCK` 无超时，必须与 `stop()` 成对；插件在 `handleOnDestroy` 兜底清理。
 

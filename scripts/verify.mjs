@@ -208,6 +208,9 @@ for (const [dir, spec] of Object.entries(PLUGINS)) {
                    'ForegroundWakeOptions', 'ForegroundWakeState', 'uptimeMillis', 'serviceType']) {
     check(wd.includes(k), `Wake TS 锚点 ${k}`);
   }
+  check(!wj.includes('private boolean hasPermission'), 'Wake 不覆写 Plugin.hasPermission 降可见性');
+  check(wj.includes('private boolean isPermissionGranted'), 'Wake 用独立权限判定名');
+  check(read('capacitor-foreground-wake/android/build.gradle').includes('androidx.appcompat'), 'Wake 声明 appcompat 编译依赖');
   check(read('capacitor-foreground-wake/README.md').includes('PARTIAL_WAKE_LOCK'), 'Wake README 回源');
 
   const aj = read('capacitor-audio-focus/' + PLUGINS['capacitor-audio-focus'].java);
